@@ -75,8 +75,7 @@ The B1 spike in `tests/browser/isolation-spike.spec.cjs` rules out an opaque
 origin for this runtime: no IndexedDB or OPFS in the tested engines, and no
 SharedArrayBuffer in Chromium. B2 is prepared with configurable, pinned origins and a storage/capture/reset
 bridge, validated against a real VM on a second local origin. Production hosting
-is not activated; see `deployment.md` for artifact builds and required headers. The token vault and
-capability broker are still pending. Same-origin frame execution remains unsafe;
+is not activated; see `deployment.md` for artifact builds and required headers. A top-level token vault is prepared with document/price approval and provider-stubbed tests; it needs a third origin and OAuth registration. Snapshot-specific relay grants are implemented. Picker/download brokers remain pending. Same-origin frame execution remains unsafe;
 full DOM and Go/JS access must stay closed. See `security.md`'s implementation
 status for the remaining architecture and its storage-isolation caveat.
 
@@ -91,11 +90,13 @@ script. Large runtime files are ignored.
 
 ## Verification
 
-- 29 Node tests pass for txtar, limits, UUIDs, r2fs, tar/gzip, overlay storage,
+- 36 Node tests pass for txtar, limits, UUIDs, r2fs, tar/gzip, overlay storage,
   sharing, HashBin documents and OAuth restoration, QR limits and relay URLs.
 - Editor browser checks cover Chromium, Firefox and WebKit at desktop and phone
   sizes, plus hostile-input/CSP/consent checks and the opaque-origin spike
-  (70 pass, two Firefox service-worker cases skipped). Firefox cannot evaluate
+  plus the credential-vault handoff, OAuth return and approval flow (106 passed
+  across the combined checks). Two Firefox
+  service-worker cases are skipped. Firefox cannot evaluate
   this module service worker; it reports the error and VM boot fails closed.
   All three engines reject IndexedDB in the opaque frame; only Chromium loses
   SharedArrayBuffer too.
@@ -111,7 +112,8 @@ script. Large runtime files are ignored.
 ## Public deployment verification
 
 This section records the earlier public release. The security hardening above
-is verified locally; its new immutable runtime release has not been published.
+is verified locally; repeat public checks after deploying the updated site and
+matching runtime release.
 
 The site is published at <https://curtcox.github.io/apptron/> using the locked
 runtime release. Browser checks against that public URL verified first-visit
@@ -119,12 +121,12 @@ isolation, shell boot, a VM edit captured into the editor, Python, native WASI,
 Go compilation using the deployed gzip bundles, sharing/QR, gallery/docs, and
 phone layout. No browser page errors or apptron.dev runtime requests occurred.
 Go's status line now returns to Running after lazy bundle downloads finish.
-HashBin integration was left unchanged during deployment work.
+That verification predates the optional credential-vault flow.
 
 ## External setup and limits
 
 HashBin registration is intentionally left to the owner: the meta client ID is
-empty and save controls explain what is missing. OAuth restoration and saving
+empty and save controls explain what is missing. OAuth restoration and saving, including the optional third-origin vault,
 are tested with stubs; no real account was charged. Live is.gd availability is
 not required by tests. The owner has requested publication to GitHub Pages. Deployment is controlled
 by `APPTRON_DEPLOY_ENABLED`, and Pages is configured to use GitHub Actions.

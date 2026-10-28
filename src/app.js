@@ -4,16 +4,18 @@ import { ApptronHost, ensureServiceWorker } from './apptron-host.js';
 import { parseSnapshot, serializeSnapshot, MAX_TEXT_BYTES } from './snapshot.js';
 import { MAX_OVERLAY_BYTES } from './overlay.js';
 import { ShareLinks, ShareClient, readShareURL } from './share-links.js';
+import { VaultStore } from './vault-store.js';
 import { HashBinDocuments, HashBinStore } from './hashbin.js';
 import { HashBinPanel } from './hashbin-panel.js';
 import { renderQR } from './qr-panel.js';
-import { getRelay, setRelay, approveRelay } from './network.js';
+import { getRelay, setRelay } from './network.js';
 import { loadExample } from './examples.js';
 import { setupKeybar } from './keybar.js';
 import { installTxtarMode } from './txtar-mode.js';
 const $ = id => document.getElementById(id);
 const status = message => { $('status').textContent = message; };
-try { deployment(); } catch (error) { status(error.message); for (const button of document.querySelectorAll('button')) button.disabled = true; throw error; }
+let settings;
+try { settings = deployment(); } catch (error) { status(error.message); for (const button of document.querySelectorAll('button')) button.disabled = true; throw error; }
 const storage = (kind, prefix) => ({
   getItem: key => { try { return window[kind].getItem(prefix + key); } catch { return null; } },
   setItem: (key, value) => window[kind].setItem(prefix + key, value),
@@ -44,8 +46,13 @@ function sourceChanged() {
 function setSource(value, origin = provenance('local')) { parseSnapshot(value); sourceOrigin = origin; applying = true; editor.setValue(value, -1); applying = false; dirty = false; }
 function replaceSource(value, origin = sourceOrigin) { if (dirty && !confirm('Replace your unsaved editor changes with this snapshot?')) return false; setSource(value, origin); return true; }
 function view(name) { document.body.dataset.view = name; $('show-code').setAttribute('aria-pressed', String(name === 'code')); $('show-preview').setAttribute('aria-pressed', String(name === 'preview')); editor.resize(); host.resize(); }
-const store = new HashBinStore({ clientId: document.querySelector('meta[name="hashbin-client-id"]').content, redirectUri: new URL('./', location.href).href, storage: storage('localStorage', 'apptron:oauth:'), transactionStorage: session });
-let panel = new HashBinPanel({ store, getSnapshot: () => { parseSnapshot(source()); return { src: source(), type: 'apptron' }; }, getFingerprint: source,
+// Do not migrate legacy credentials into the vault or leave a readable copy.
+if (settings.authURL) {
+  try { for (const key of Object.keys(localStorage)) if (key.startsWith('apptron:oauth:')) localStorage.removeItem(key); }
+  catch { const error = new Error('Clear legacy HashBin credentials in browser storage before using the vault.'); status(error.message); for (const button of document.querySelectorAll('button')) button.disabled = true; throw error; }
+}
+const store = settings.authURL ? new VaultStore({ authURL: settings.authURL, editorURL: location.href }) : new HashBinStore({ clientId: document.querySelector('meta[name="hashbin-client-id"]').content, redirectUri: new URL('./', location.href).href, storage: storage('localStorage', 'apptron:oauth:'), transactionStorage: session });
+let panel = new HashBinPanel({ store, beforeVault: saveDraft, getSnapshot: () => { parseSnapshot(source()); return { src: source(), type: 'apptron' }; }, getFingerprint: source,
   onLoad: (snapshot, cid) => {
     if (!replaceSource(snapshot.src, provenance('hashbin', cid))) return false;
     $('hashbin-load-dialog').close(); savedLink = { source: source(), url: HashBinDocuments.link(location.href, cid) }; status('Loaded snapshot. Press Run to boot it.');
@@ -64,14 +71,15 @@ setupKeybar($('keybar'), host);
 $('show-code').onclick = () => view('code'); $('show-preview').onclick = () => view('preview');
 $('run').onclick = async () => {
   if ($('run').disabled) return;
-  const text = source();
+  const text = source(), version = revision;
   try {
     parseSnapshot(text);
-    const relay = approveRelay(value => confirm(`Allow this snapshot to use the network through ${value}? This relay was not approved in this session. It can reach services on your network. Clear it in Network to stay offline.`));
+    const networkGrant = await host.approveNetwork(text, getRelay(), value => confirm(`Allow this snapshot to use the network through ${value}? It can reach services on your network. Permission is for this exact snapshot and runtime in this tab. Use Network to revoke access.`));
+    if (revision !== version) throw new Error('Snapshot changed while permissions were checked. Press Run again.');
     networkLabel();
     $('run').disabled = true; $('run').textContent = 'Booting…'; $('vm-dot').classList.add('muted');
     if (matchMedia('(max-width:760px)').matches) view('preview');
-    await host.run(text, { relay, allowMismatch: commit => confirm(`This overlay was made for runtime ${commit.slice(0, 7)}. It may not work with this runtime. Load it anyway?`) });
+    await host.run(text, { networkGrant, allowMismatch: commit => confirm(`This overlay was made for runtime ${commit.slice(0, 7)}. It may not work with this runtime. Load it anyway?`) });
     if (host.running) { $('vm-dot').classList.remove('muted'); dirty = false; }
   } catch (error) { status(error.message); }
   finally { $('run').disabled = false; $('run').innerHTML = '<span aria-hidden="true">▶</span> Run'; }
@@ -126,12 +134,13 @@ $('qr').onclick = () => {
 $('qr-hashbin').onclick = () => { $('qr-dialog').close(); panel.openSave(); };
 $('hashbin-open').onclick = () => $('hashbin-load-dialog').showModal();
 const networkLabel = () => { const relay = getRelay(); $('network-state').textContent = relay ? `◉ Relay configured: ${relay}` : '○ No VM network'; $('run').title = relay ? `Run with relay ${relay}` : 'Run without VM network'; };
-window.addEventListener('storage', event => { if (event.key === 'apptron:relay' || event.key === null) networkLabel(); });
+window.addEventListener('storage', event => { if (event.key === 'apptron:relay' || event.key === null) { host.revokeNetwork(); $('vm-dot').classList.add('muted'); networkLabel(); status('Network setting changed in another tab. VM stopped; press Run to review access.'); } });
 $('network-open').onclick = () => { $('relay-url').value = getRelay(); $('network-message').textContent = ''; $('network-dialog').showModal(); };
 $('network-save').onclick = () => {
-  try { setRelay($('relay-url').value); host.stop(); $('vm-dot').classList.add('muted'); networkLabel(); $('network-dialog').close(); status('Network setting saved. VM stopped; press Run to apply it.'); }
+  try { setRelay($('relay-url').value); host.revokeNetwork(); $('vm-dot').classList.add('muted'); networkLabel(); $('network-dialog').close(); status('Network setting saved. VM stopped; press Run to apply it.'); }
   catch (error) { $('network-message').textContent = error.message; }
 };
+$('network-revoke').onclick = () => { host.revokeNetwork(); $('vm-dot').classList.add('muted'); $('network-dialog').close(); status('Network grants revoked. VM stopped; the next networked Run needs approval.'); };
 $('dismiss-notice').onclick = () => { $('network-notice').hidden = true; try { local.setItem('network-notice-dismissed', '1'); } catch { /* Optional preference. */ } };
 $('network-notice').hidden = local.getItem('network-notice-dismissed') === '1'; networkLabel();
 function download(data, type, name) {

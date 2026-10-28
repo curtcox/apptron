@@ -44,8 +44,8 @@ test('HashBin quote uses document bytes and raw overlay saves use gzip content',
   calls.push({path,options});
   if(path==='/api/account/settings')return new Response(JSON.stringify({default_retention_months:3}));
   if(path==='/api/balance')return new Response(JSON.stringify({balance_cents:100}));
-  if(path==='/api/content'){const content=options.body.get('content');assert.equal(content.type,'application/gzip');const data=new Uint8Array(await content.arrayBuffer());assert.deepEqual(data,new Uint8Array([31,139,8]));return new Response(JSON.stringify({cid:'AAAAAAAA'}));}
+  if(path==='/api/content'){const content=options.body.get('content');assert.equal(content.type,'application/gzip');const data=new Uint8Array(await content.arrayBuffer());assert.deepEqual(data,new Uint8Array([31,139,8]));return new Response(JSON.stringify({cid:'AAAAAAADH4sI'}));}
  }};
  const quote=await store.quote('x'.repeat(100));assert.deepEqual(quote,{months:3,cost:2,balance:100,size:100});
- assert.equal((await store.save(new Uint8Array([31,139,8]),true)).cid,'AAAAAAAA');assert.equal(calls.filter(c=>c.path==='/api/content').length,1);
+ assert.equal((await store.save(new Uint8Array([31,139,8]),true)).cid,'AAAAAAADH4sI');assert.equal(calls.filter(c=>c.path==='/api/content').length,1);
 });

@@ -99,8 +99,7 @@ containment patch below is therefore required, not optional.
 The current checkout implements the immediate containment, storage scoping, CSP,
 CID/overlay checks, draft/relay consent and bridge groundwork; hostile boot tests
 cover them. The opaque-origin spike fails the runtime's storage requirements
-(and SharedArrayBuffer in Chromium). The B2 VM path is prepared and awaits a hosting origin. The credential vault
-and capability broker remain separate pending work. See `security.md`'s implementation
+(and SharedArrayBuffer in Chromium). The B2 VM path is prepared and awaits a hosting origin. The third-origin credential vault is prepared and needs hosting/OAuth registration. Snapshot-specific relay grants are implemented; guest picker/download brokers remain pending. See `security.md`'s implementation
 status before extending browser-reaching examples. The original checklist follows:
 
 

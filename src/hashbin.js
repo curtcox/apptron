@@ -1,6 +1,6 @@
 import { decode64, cidLength, isCID, verifyCID } from './content-id.js';
 import { parseSnapshot } from './snapshot.js';
-import { readLimited } from './apptron-host.js';
+import { readLimited } from './read-limited.js';
 /** Adapted from curtcox/ManimOnline; see LICENSE-graphvizonline. */
 const HashBinDocuments = {
   MAX_BYTES: 5 * 1024 * 1024,
@@ -147,6 +147,7 @@ class HashBinStore {
       body.append('content', new Blob([payload], { type: overlay ? 'application/gzip' : 'application/json' }), overlay ? 'overlay.tar.gz' : 'snapshot.json');
       const data = await this.json(await this.authed('/api/content', { method: 'POST', body, signal }));
       if (!HashBinDocuments.isCID(data.cid)) throw new Error('HashBin returned an invalid CID.');
+      await verifyCID(data.cid, HashBinDocuments.bytes(payload));
       return data;
     });
   }

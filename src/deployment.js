@@ -6,7 +6,7 @@ export function deploymentURL(value, label) {
 }
 export function validateDeployment(value = {}, pageURL) {
   const page = new URL(pageURL), role = value.role || 'editor';
-  if (!['editor', 'vm'].includes(role)) throw new Error('Unknown deployment role.');
+  if (!['editor', 'vm', 'auth'].includes(role)) throw new Error('Unknown deployment role.');
   const vm = value.vmURL ? deploymentURL(value.vmURL, 'VM URL') : new URL('vm.html', page);
   if (!vm.pathname.endsWith('/vm.html')) throw new Error('VM URL must name vm.html.');
   if (role === 'editor' && value.vmURL && vm.origin === page.origin) throw new Error('The VM must use a separate origin, not another path.');
@@ -20,11 +20,19 @@ export function validateDeployment(value = {}, pageURL) {
     if (editorOrigin === page.origin) throw new Error('The VM editor must use a separate origin.');
     if (vm.origin !== page.origin) throw new Error('VM URL must belong to this VM deployment.');
   }
-  if (vm.protocol === 'http:' && !loopback(new URL(editorOrigin).hostname)) throw new Error('HTTP VM URLs are only supported with a loopback editor.');
   const auth = value.authURL ? deploymentURL(value.authURL, 'Credential broker URL') : null;
+  if (role === 'auth') {
+    editorOrigin = deploymentURL(value.editorOrigin, 'Editor origin').origin;
+    if (vm.origin === editorOrigin) throw new Error('The VM must use a separate origin.');
+    if (!value.vmURL || !auth || auth.href !== new URL('auth.html', page).href) throw new Error('Vault URL must name this auth.html deployment, with a configured VM URL.');
+  }
+  if (auth && !auth.pathname.endsWith('/auth.html')) throw new Error('Credential broker URL must name auth.html.');
   if (auth && [editorOrigin, vm.origin].includes(auth.origin)) throw new Error('The credential broker must have its own origin, separate from editor and VM.');
-  if (auth) throw new Error('The credential vault is not implemented yet; leave authURL empty.');
-  return { role, vmURL: vm.href, editorOrigin, authURL: auth?.href || '', isolated: role === 'vm' || vm.origin !== page.origin };
+  if (auth && !value.vmURL) throw new Error('Configure the separate VM origin before enabling the credential vault.');
+  if (vm.protocol === 'http:' && !loopback(new URL(editorOrigin).hostname)) throw new Error('HTTP VM URLs are only supported with a loopback editor.');
+  if (auth?.protocol === 'http:' && !loopback(new URL(editorOrigin).hostname)) throw new Error('HTTP vault URLs require a loopback editor.');
+  if (value.clientId && (typeof value.clientId !== 'string' || value.clientId.length > 256 || /[\s\x00-\x1f]/.test(value.clientId))) throw new Error('Invalid HashBin public client ID.');
+  return { role, vmURL: vm.href, editorOrigin, authURL: auth?.href || '', clientId: value.clientId || '', isolated: role === 'vm' || vm.origin !== page.origin };
 }
 export function deployment() {
   if (!globalThis.APPTRON_DEPLOYMENT || typeof globalThis.APPTRON_DEPLOYMENT !== 'object') throw new Error('Deployment configuration did not load. Reload before Run.');

@@ -14,8 +14,10 @@ test('deployment configuration pins distinct origins and preserves subpaths',()=
   {vmURL:'https://editor.test/other/vm.html'}, {vmURL:'http://127.0.0.1/vm.html'}, {vmURL:'http://vm.test/vm.html'}, {vmURL:'https://vm.test/vm.html#source'},
   {vmURL:'https://user:password@vm.test/vm.html'}, {vmURL:'https://vm.test/other.html'},
   {vmURL,authURL:'https://vm.test/auth.html'}, {vmURL,authURL:'https://editor.test/auth.html'},
-  {vmURL,authURL:'https://vault.test/auth.html'},
  ]) assert.throws(()=>validateDeployment(value,page));
+ assert.equal(validateDeployment({vmURL,authURL:'https://vault.test/auth.html'},page).authURL,'https://vault.test/auth.html');
+ assert.equal(configuration({role:'auth',vmURL,editorOrigin:'https://editor.test',authURL:'https://vault.test/auth.html'}).role,'auth');
+ assert.throws(()=>configuration({role:'auth',vmURL,editorOrigin:'https://editor.test',authURL:'https://vm.test/auth.html'}));
  assert.throws(()=>configuration({role:'vm',vmURL,editorOrigin:'https://editor.test/path'}));
  assert.match(configurationScript(configuration({vmURL,editorOrigin:'https://editor.test'})),/Object.freeze/);assert.match(vmHeaders('https://editor.test',vmURL),/\/linux\/vm.html/);assert.match(vmHeaders('https://editor.test',vmURL),/frame-ancestors https:\/\/editor.test/);
 });

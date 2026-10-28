@@ -3,6 +3,8 @@
 (() => {
   const base = new URL('./', location.href);
   const at = path => new URL(path, base).href;
+  const auth = document.documentElement.dataset.apptron === 'auth';
+  const vault = !!globalThis.APPTRON_DEPLOYMENT?.authURL;
   const vm = document.documentElement.dataset.apptron === 'vm';
   const params = new URLSearchParams(location.hash.slice(1));
   const configuredVM = globalThis.APPTRON_DEPLOYMENT?.vmURL;
@@ -19,13 +21,13 @@
   policy.httpEquiv = 'Content-Security-Policy';
   policy.content = [
     `default-src 'none'`,
-    `script-src ${at('deployment-config.js')} ${at('src/')} ${at('vendor/')} ${vm ? at('runtime/') + " 'wasm-unsafe-eval'" : 'https://hashbin.org/sdk/'}`,
-    `worker-src ${vm ? "blob: " + at('runtime/') + " " + at('data-sw.js') : at('data-sw.js')}`,
+    `script-src ${at('deployment-config.js')} ${at('src/')} ${at('vendor/')} ${vm ? at('runtime/') + " 'wasm-unsafe-eval'" : (!vault || auth) ? 'https://hashbin.org/sdk/' : ''}`,
+    `worker-src ${auth ? "'none'" : vm ? "blob: " + at('runtime/') + " " + at('data-sw.js') : at('data-sw.js')}`,
     `style-src ${at('deployment-config.js')} ${at('src/')} ${at('vendor/')} ${at('runtime/')} 'unsafe-inline'`,
     `img-src ${at('')} data: blob:`,
     `font-src ${at('vendor/')} data:`,
-    `connect-src ${vm ? 'blob: ' + at('runtime/') + ' ' + at('runtime.lock') + ' ' + at('vm-data/') + ' ' + relaySource : at('') + ' https://256t.us https://hashbin.org https://is.gd https://api.allorigins.win'}`,
-    `frame-src ${vm ? "'none'" : vmFrame}`,
+    `connect-src ${auth ? 'https://hashbin.org https://256t.us' : vm ? 'blob: ' + at('runtime/') + ' ' + at('runtime.lock') + ' ' + at('vm-data/') + ' ' + relaySource : at('') + ' https://256t.us https://hashbin.org https://is.gd https://api.allorigins.win'}`,
+    `frame-src ${auth || vm ? "'none'" : vmFrame}`,
     `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`,
   ].join('; ');
   document.head.append(policy);

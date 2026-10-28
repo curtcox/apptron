@@ -1,4 +1,4 @@
-# Preparing separate editor and VM deployments
+# Preparing editor, VM and credential-vault deployments
 
 The separate-origin VM path is implemented and tested with a real VM on local
 origins. It stays disabled until an owner-controlled VM URL is configured.
@@ -93,16 +93,81 @@ on one shared VM origin would still reach other snapshots in that origin's
 IndexedDB. Do not lift those restrictions before per-snapshot storage brokering
 and capability consent are implemented.
 
-A credential vault must use an origin separate from **both** editor and VM. It
-is not implemented by this VM split. `authURL` is reserved and rejects nonempty
-configuration, including a vault cohosted on either existing origin. OAuth
-registration and the vault's own consent/storage flow remain separate work;
-existing HashBin quote-and-confirm remains in the editor.
+## Credential vault
+
+`auth.html` implements a separate top-level vault. Configure it only on an origin
+separate from **both** editor and VM, without unrelated apps or domain-wide
+credential cookies. Register its exact HTTPS `auth.html` URL as the HashBin OAuth
+redirect URI. Its public client ID belongs in the vault artifact. No secret or
+registration is supplied by this repository.
+
+```sh
+npm run build -- --role auth \
+  --editor-origin https://editor.example \
+  --vm-url https://vm.example/linux/vm.html \
+  --auth-url https://vault.example/account/auth.html \
+  --client-id YOUR_PUBLIC_VAULT_CLIENT_ID
+
+npm run build -- --role editor \
+  --editor-origin https://editor.example \
+  --vm-url https://vm.example/linux/vm.html \
+  --auth-url https://vault.example/account/auth.html
+```
+
+The vault artifact goes to ignored `.build/auth-site/`, has only its entry and
+required source/styles, and needs no runtime binaries. Apply its `_headers`:
+`COOP: same-origin`, `COEP: require-corp`, `nosniff`, `Referrer-Policy: no-referrer`
+and `CSP: frame-ancestors 'none'`. The page also rejects framing in JavaScript.
+The editor's Pages workflow accepts `APPTRON_AUTH_URL`; it does not publish the
+vault. `APPTRON_HASHBIN_CLIENT_ID` configures the vault's public client ID when
+building it. The default config leaves both additional origins inactive.
+
+Save opens a host dialog explaining the destination, then navigates to the
+vault. The document travels in the URL fragment, which is stripped before SDK
+loading or provider requests; it is never sent as an HTTP path/query. To keep
+navigation below practical browser URL limits, handoffs over 512 KiB require an
+explicit document download in the editor and file selection in the vault. The
+vault supports the existing 1 MiB snapshot source and 5 MiB HashBin document
+limits. It shows the exact source or overlay size/hash, obtains a quote, and
+requires a trusted click in its own page. Quotes are rechecked before upload;
+changed terms or quotes older than 60 seconds require approval again. Approval
+is consumed before upload, including on error, and a returned CID must match the
+submitted bytes. A quote is not an atomic server-side price cap: the existing
+HashBin API determines the final charge and offers no pinned quote in this
+client integration.
+
+OAuth and the pending save remain on the top-level vault origin through the
+redirect, avoiding third-party iframe storage and cross-origin popup/opener
+requirements. Pending saves expire after 30 minutes. A verified public CID link
+returns snapshots to the editor; for overlays the vault displays the `overlay:`
+line to copy back. There is no token-return or authenticated-fetch message API.
+No provider authentication or upload can be triggered by an editor message.
+
+Enabling vault mode clears `apptron:oauth:*` copies from editor localStorage;
+it does not migrate tokens. Sign in again on the vault. Clearing a local copy
+does not revoke a previously issued provider token; close old editor sessions
+when retiring the old deployment. Public CID reads remain in the editor. The
+legacy editor sign-in remains available only when no vault URL is configured.
+The new flow has provider-stubbed cross-browser tests; live provider registration
+and hosting must be validated when the owner supplies them.
+
+## Network permissions
+
+A saved relay is configuration. Each exact snapshot source, runtime commit and
+relay needs an explicit host-approved grant before boot, even immediately after
+saving the relay URL. Grants stay only in memory in this tab and are never in a
+share link or snapshot. Editing source requires approval again. Network → Revoke
+network access stops the current VM immediately and discards all grants; saving
+network settings or changing the relay in another tab does the same. Direct
+host calls with an unapproved relay cannot boot a networked VM. Picker/download
+capabilities remain disabled until their runtime brokers are implemented.
 
 ## Local verification
 
 ```sh
 npm test
+scripts/test-browser-container.sh tests/browser/vault.spec.cjs tests/browser/security.spec.cjs \
+  --project=chromium --project=firefox --project=webkit
 APPTRON_BOOT=1 scripts/test-browser-container.sh \
   tests/browser/boot.spec.cjs tests/browser/isolation.spec.cjs --project=chromium
 ```

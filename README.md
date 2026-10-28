@@ -122,7 +122,6 @@ licenses in `vendor/`. Apptron and runtime dependencies retain their own license
 ## Separate VM hosting
 
 The VM-origin split is prepared but disabled by default. See
-[deployment instructions](docs/deployment.md) for the two artifact builds,
+[deployment instructions](docs/deployment.md) for the artifact builds,
 origin pins and first-response headers. The VM host must support those headers;
-the editor may stay on Pages. A credential vault cannot share the VM origin and
-is still separate work.
+the editor may stay on Pages. The prepared credential vault requires a third origin and its own HashBin OAuth registration. Relay permissions bind to exact source, runtime and destination; Network can revoke them immediately.

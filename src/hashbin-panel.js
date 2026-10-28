@@ -1,8 +1,8 @@
 import { HashBinDocuments } from './hashbin.js';
 /** HashBin controls: snapshot saves, quote before charging, and stale-load guards. */
 class HashBinPanel {
-  constructor({ store, getSnapshot, getFingerprint, onLoad, onSaved }) {
-    Object.assign(this, { store, getSnapshot, getFingerprint, onLoad, onSaved });
+  constructor({ store, getSnapshot, getFingerprint, onLoad, onSaved, beforeVault = () => {} }) {
+    Object.assign(this, { store, getSnapshot, getFingerprint, onLoad, onSaved, beforeVault });
     this.revision = 0;
     this.status = document.getElementById('hashbin-status');
     this.dialog = document.getElementById('hashbin-dialog');
@@ -13,7 +13,7 @@ class HashBinPanel {
     document.getElementById('hashbin-cid').onkeydown = event => { if (event.key === 'Enter') this.load(event.target.value); };
     document.getElementById('hashbin-save').onclick = () => this.openSave();
     document.getElementById('hashbin-close').onclick = () => this.dialog.close();
-    this.dialog.addEventListener('close', () => { this.dialogRevision = (this.dialogRevision || 0) + 1; });
+    this.dialog.addEventListener('close', () => { this.dialogRevision = (this.dialogRevision || 0) + 1; if (this.vaultDownload) URL.revokeObjectURL(this.vaultDownload); this.vaultDownload = null; });
     this.confirm.onclick = () => this.commit();
     this.disconnect.onclick = () => {
       this.store.oauth?.clearTokens();
@@ -50,6 +50,21 @@ class HashBinPanel {
       this.overlay = overlay;
       this.payload = overlay || HashBinDocuments.serialize(this.snapshot);
       this.fingerprint = this.getFingerprint();
+      if (this.store.vault) {
+        this.handoff = this.store.prepare(this.payload, Boolean(overlay));
+        this.confirm.textContent = 'Open credential vault';
+        this.message.textContent = `Sign in and review the document and price at ${new URL(this.store.authURL).origin}. Your source is kept in this editor. `;
+        if (this.handoff.file) {
+          this.message.append(document.createTextNode('Download the document below, then choose it in the vault. '));
+          if (this.vaultDownload) URL.revokeObjectURL(this.vaultDownload);
+          const file = this.handoff.file;
+          const link = document.createElement('a');
+          this.vaultDownload = URL.createObjectURL(new Blob([file.bytes], { type: file.type }));
+          link.href = this.vaultDownload; link.download = file.name; link.textContent = 'Download document for vault'; this.message.append(link);
+        }
+        this.confirm.disabled = false;
+        return;
+      }
       this.connecting = !(await this.store.connected());
       if (revision !== this.dialogRevision) return;
       if (this.connecting) {
@@ -71,6 +86,12 @@ class HashBinPanel {
     this.confirm.disabled = true;
     this.saving = true;
     try {
+      if (this.store.vault) {
+        if (this.fingerprint !== this.getFingerprint()) { this.saving = false; await this.openSave(this.overlay); return; }
+        this.beforeVault();
+        location.assign(this.handoff.url);
+        return;
+      }
       if (this.connecting) {
         // Capture edits made while the connect dialog was open.
         const snapshot = this.getSnapshot();
