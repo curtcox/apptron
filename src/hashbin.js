@@ -1,4 +1,4 @@
-import * as kit from '../vendor/fragment-kit-v0.4.3/src/index.js';
+import * as kit from '../vendor/fragment-kit-v0.5.0/src/index.js';
 import{config,type,urlState,HashBinDocuments,serializeLegacy,publishTransactions}from'./fragment-config.js';
 export{HashBinDocuments};export const REDIRECT_BYTES=512*1024;
 /** App-owned gzip overlays and COOP redirect policy, using the shared SDK/CID/store core. */
@@ -8,6 +8,13 @@ export class HashBinStore extends kit.HashBinStore{
  async load(value){return{...await super.load(value),type:'apptron'};}
  // No await before SDK.publish: isolated editors require the redirect/file handoff.
  publish(payload,snapshot,overlay=typeof payload!=='string'){
+  // Detached library/revision publishes arrive as options, not an overlay flag.
+  if(overlay&&typeof overlay==='object'){
+   const{kind,cid:expected,fileName,contentType}=overlay;if(!this.client)return Promise.reject(Error('HashBin is still loading. Try again.'));
+   if(!kit.isCID(expected))return Promise.reject(Error('Prepare this save again.'));
+   const detached=kit.bytes(payload);if(detached.length>config.maxBytes)throw Error('Saved content exceeds the 5 MiB limit.');
+   return this.client.publish(detached,{mode:this.redirectOnly?'redirect':'popup',contentType,fileName,clientState:{kind,cid:expected,snapshot}}).then(async result=>{if(result.redirected)return result;await kit.verify(result.cid,detached);if(result.cid!==expected)throw Error('HashBin content does not match its CID.');return{...result,kind};},error=>{throw Error(this.message(error));});
+  }
   if(!this.client)return Promise.reject(Error('HashBin is still loading. Try again.'));
   const data=payload instanceof Uint8Array?payload:kit.bytes(payload);if(data.length>config.maxBytes)throw Error('Saved content exceeds the 5 MiB limit.');type.normalize(snapshot);
   return this.client.publish(data,{mode:this.redirectOnly?'redirect':'popup',contentType:overlay?'application/gzip':'application/json',fileName:overlay?'apptron-overlay.gz':'apptron-snapshot.json',clientState:{snapshot,overlay}}).then(async result=>{if(!result.redirected)await kit.verify(result.cid,data);return result;},error=>{throw Error(this.message(error));});

@@ -6,7 +6,7 @@ import { ApptronHost, ensureServiceWorker } from './apptron-host.js';
 import { parseSnapshot, serializeSnapshot, MAX_TEXT_BYTES } from './snapshot.js';
 import { MAX_OVERLAY_BYTES } from './overlay.js';
 import {config,type,urlState,LZString}from'./fragment-config.js';
-import{LocalDrafts,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog,OfflineClient}from'../vendor/fragment-kit-v0.4.3/src/index.js';
+import{LocalDrafts,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog,OfflineClient,openLibrary,createLibraryPanel}from'../vendor/fragment-kit-v0.5.0/src/index.js';
 import { HashBinDocuments, HashBinStore } from './hashbin.js';
 import { HashBinPanel } from './hashbin-panel.js';
 import { getRelay, setRelay } from './network.js';
@@ -49,7 +49,7 @@ let sourceOrigin = provenance();
 const saveDraft = () => drafts.attempt({source:source(),provenance:sourceOrigin});
 const source = () => editor.getValue();
 function sourceChanged() {
-  revision++; savedLink = null;if(!applying){navigationError=null;navigationRevision++;panel?.cancelLoad();urlState.cancel();}
+  revision++; savedLink = null;if(!applying){navigationError=null;navigationRevision++;panel?.cancelLoad();libraryPanel?.cancelLoad();libraryPanel?.changed();urlState.cancel();}
   if (!applying) { dirty = true; if (sourceOrigin.kind === 'example') sourceOrigin = provenance('local'); drafts.attempt({source:source(),provenance:sourceOrigin},true); }
   $('source-provenance').textContent = provenanceLabel(sourceOrigin);
   const size = new TextEncoder().encode(source()).length;
@@ -66,10 +66,12 @@ tabs=mountMobileTabs({desktop:true,container:document.querySelector('.workspace'
 if(matchMedia('(max-width:767px)').matches)tabs.select(0);
 const store = new HashBinStore({ clientId: document.querySelector('meta[name="hashbin-client-id"]').content, redirectUri: new URL('./', location.href).href, storage: storage('localStorage', 'apptron:oauth:'), transactionStorage: session });
 let panel = new HashBinPanel({ store, container:shell.drawer.body, getSnapshot: () => { parseSnapshot(source()); return { src: source(), type: 'apptron' }; }, getFingerprint: source,
-  onLoad: (snapshot, cid) => {
+  onLoad: async (snapshot, cid) => {
     setSource(snapshot.src, provenance('hashbin', cid));
     closeMore();urlState.cancel();history.replaceState(null,'',urlState.link(location.href,cid));lastNavigation=location.href;savedLink = { source: source(), url: HashBinDocuments.link(location.href, cid) }; status('Loaded snapshot. Press Run to boot it.');
+    await libraryPanel?.opened({src:snapshot.src},cid?{kind:'cid',source:cid}:{record:false});
   },
+  onDetached: result=>{void libraryPanel?.published(result);},
   onSaved: (cid, fingerprint, link, overlay) => {
     if (overlay) {
       const snapshot = parseSnapshot(source());
@@ -79,6 +81,11 @@ let panel = new HashBinPanel({ store, container:shell.drawer.body, getSnapshot: 
     } else { urlState.cancel();history.replaceState(null,'',link);lastNavigation=link;savedLink = { source: fingerprint, url: link }; dirty = false;if(qrSave){qrSave=false;panel.dialog.close();qr.open(link);} }
   }
 });
+const describe=doc=>{const src=doc?.src??doc?.source;try{const file=parseSnapshot(src).files.find(file=>!file.binary&&!file.path.startsWith('.apptron/'));return file?new TextDecoder().decode(file.data).split('\n').find(line=>line.trim()&&!line.startsWith('#!'))??file.path:src;}catch{return src??'';}};
+const library=await openLibrary({config,type,describe}).catch(error=>{status(error.message);return null;});
+let libraryPanel=null;
+if(library)libraryPanel=createLibraryPanel({library,store,urlState,getSnapshot:()=>type.normalize({src:source()}),getFingerprint:source,container:shell.toolbar,drafts,
+  onLoad:doc=>{panel.cancelLoad();setSource(doc.src,provenance('stored'));writeURL();status('Library revision loaded — press Run to boot it.');}});
 editor.session.on('change', sourceChanged);
 setupKeybar($('keybar'), host);
 $('run').onclick = async () => {
@@ -159,19 +166,24 @@ new ResizeObserver(() => editor.resize()).observe($('editor'));
 function writeURL(){urlState.cancel();history.replaceState(null,'',links().href);lastNavigation=location.href;}
 async function openURL(href,{initial=false}={}){
  if(!initial&&lastNavigation===href)return;lastNavigation=href;
- const current=++navigationRevision;navigationError=null;urlState.cancel();panel.cancelLoad();
+ const current=++navigationRevision;navigationError=null;urlState.cancel();panel.cancelLoad();libraryPanel?.cancelLoad();
  try{
   const intent=urlState.parse(href);
   if(intent.kind==='publish'){
    const result=await store.published(intent.hash);if(current!==navigationRevision)return;
-   if(result?.snapshot){setSource(result.snapshot.src,provenance('stored'));writeURL();}
-   if(result?.cid)panel.saved(result.cid,source(),result.overlay);
-   if(result?.error)status(result.error);else if(result)status('Saved to HashBin.');
+   if(result?.kind){ // Detached library/revision export: its CID is not the document's.
+    if(result.snapshot){setSource(result.snapshot.src,provenance('stored'));writeURL();}
+    if(result?.error)status(result.error);else{void libraryPanel?.published(result);status(result.kind==='library'?'Library exported to HashBin.':'Revision saved to HashBin.');}
+   }else{
+    if(result?.snapshot){setSource(result.snapshot.src,provenance('stored'));writeURL();}
+    if(result?.cid)panel.saved(result.cid,source(),result.overlay);
+    if(result?.error)status(result.error);else if(result)status('Saved to HashBin.');
+   }
   }else if(intent.kind==='cid'){
    status('Loading from HashBin…');const doc=await store.load(intent.cid);if(current!==navigationRevision)return;
-   setSource(doc.src,provenance('hashbin',intent.cid));const link=urlState.link(href,intent.cid);history.replaceState(null,'',new URL(link).pathname+new URL(link).search+new URL(link).hash);lastNavigation=location.href;savedLink={source:source(),url:location.href};status('Loaded snapshot. Press Run to boot it.');
-  }else if(intent.kind==='source'){setSource(intent.doc.src,provenance('share'));writeURL();}
-  else if(intent.kind==='example'||initial){const id=intent.kind==='example'?intent.id:'hello-shell',text=await loadExample(id);if(current!==navigationRevision)return;setSource(text,provenance('example',id));if(intent.kind==='example')writeURL();}
+   setSource(doc.src,provenance('hashbin',intent.cid));const link=urlState.link(href,intent.cid);history.replaceState(null,'',new URL(link).pathname+new URL(link).search+new URL(link).hash);lastNavigation=location.href;savedLink={source:source(),url:location.href};status('Loaded snapshot. Press Run to boot it.');void libraryPanel?.opened({src:doc.src},{kind:'cid',source:intent.cid});
+  }else if(intent.kind==='source'){setSource(intent.doc.src,provenance('share'));writeURL();void libraryPanel?.opened(intent.doc,{kind:'link'});}
+  else if(intent.kind==='example'||initial){const id=intent.kind==='example'?intent.id:'hello-shell',text=await loadExample(id);if(current!==navigationRevision)return;setSource(text,provenance('example',id));if(intent.kind==='example')writeURL();void libraryPanel?.opened({src:text},{record:false});}
  }catch(error){if(current===navigationRevision){navigationError=error;$('status').textContent=error.message;}}
 }
 const offline=new OfflineClient({url:'./data-sw.js',timeout:90000,onStatus:result=>{shell.offlineStatus.textContent=result.ready?'Available offline':'Offline setup incomplete';},onUpdate:()=>{update.hidden=false;shell.offlineStatus.textContent='Offline update ready';}});
@@ -199,6 +211,7 @@ drafts.mount(shell.drawer.body, async value => {
     catch { origin = provenance('stored'); }
   }
   panel.cancelLoad(); setSource(value.source,origin); writeURL();
+  void libraryPanel?.opened({src:value.source},{record:false});
   status('Saved work restored — press Run.');
 }, value => {
   const files = parseSnapshot(value.source).files;
@@ -212,4 +225,4 @@ window.addEventListener('offline-before-reload',()=>{saveDraft();writeURL();});
 window.ApptronOnline = { editor, host, panel, getSource: source, setSource:(value,origin)=>{setSource(value,origin);writeURL();},openURL, initialized: initializeWithIsolation() };
 host.config().then(lock => { $('runtime-commit').textContent = lock.commit.slice(0, 7); }).catch(error => status(error.message));
 
-aiUI=await mountClientAi({config,type,urlState,getSnapshot:()=>({src:source()}),getFingerprint:source,container:shell.drawer.body,toolbar:shell.toolbar,status,onApply:doc=>{host.revokeNetwork();networkLabel();setSource(doc.src,provenance('local'),{fromAi:true});sourceChanged();$('vm-dot').classList.add('muted');status('Change accepted — press Run to boot. VM files require Capture before asking about them.');}});
+aiUI=await mountClientAi({config,type,urlState,getSnapshot:()=>({src:source()}),getFingerprint:source,container:shell.drawer.body,toolbar:shell.toolbar,status,onApply:doc=>{host.revokeNetwork();networkLabel();setSource(doc.src,provenance('local'),{fromAi:true});sourceChanged();$('vm-dot').classList.add('muted');status('Change accepted — press Run to boot. VM files require Capture before asking about them.');void libraryPanel?.opened({src:doc.src},{record:false});}});
