@@ -14,7 +14,12 @@ createServer(async (req, res) => {
     let path = resolve(root, '.' + pathname);
     if (path !== root && !path.startsWith(root + sep)) throw new Error('Outside site.');
     if ((await stat(path)).isDirectory()) path = resolve(path, 'index.html');
-    const content = await readFile(path);
+    let content = await readFile(path);
+    // The local browser tests need the same public test client after service-worker
+    // navigations, which bypass Playwright page routes. Production artifacts are static.
+    if (path === resolve(root, 'index.html') && /(?:^|; )apptron-test-client=1(?:;|$)/.test(req.headers.cookie || '')) {
+      content = Buffer.from(content.toString().replace('name="hashbin-client-id" content=""', 'name="hashbin-client-id" content="test-client"'));
+    }
     res.writeHead(200, { 'Content-Type': types[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-store', ...(config.role === 'vm' ? { 'Cross-Origin-Resource-Policy': 'cross-origin', 'Permissions-Policy': `cross-origin-isolated=(self "${config.editorOrigin}")`, ...(pathname === '/vm.html' ? { 'Content-Security-Policy': `frame-ancestors ${config.editorOrigin}` } : {}) } : {}), ...(process.env.NO_ISOLATION_HEADERS ? {} : { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }) });
     res.end(req.method === 'HEAD' ? undefined : content);
   } catch { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found'); }

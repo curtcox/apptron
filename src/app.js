@@ -160,11 +160,15 @@ for (const button of document.querySelectorAll('[data-close]')) button.onclick =
 document.addEventListener('click', event => { if (!event.target.closest('.more')) document.querySelector('.more').open = false; });
 new ResizeObserver(() => editor.resize()).observe($('editor'));
 async function initialize() {
-  setSource(await loadExample('hello-shell'), provenance('example','hello-shell'));
+  const beforeDefault = revision, starter = await loadExample('hello-shell');
+  if (revision !== beforeDefault) return;
+  setSource(starter, provenance('example','hello-shell'));
+  const loadRevision = revision;
   try {
     store.retireLegacyTokens().catch(() => { /* Retried on the next load. */ });
     // A redirect save returns here with its snapshot, approved or cancelled.
     const published = await store.published(location.hash);
+    if (revision !== loadRevision) { history.replaceState(null,'',links().long); return; }
     if (published) {
       history.replaceState(null, '', location.pathname + location.search);
       if (published.snapshot?.src && published.snapshot.src !== source()) setSource(published.snapshot.src, provenance('stored'));
@@ -178,6 +182,7 @@ async function initialize() {
       if (shared !== null && shared !== source()) setSource(shared, provenance('share'));
       else if (example) {
         const value = await loadExample(example);
+        if (revision !== loadRevision) return;
         if (value !== source()) setSource(value, provenance('example', example));
       }
     }
