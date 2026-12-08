@@ -20,12 +20,13 @@
   // Keep the exception exact; user-data and arbitrary origin scripts remain excluded.
   const cachedResponseSource=at('data-sw.js'),vmCacheSource=new URL('data-sw.js',vmFrame).href;
   const serviceWorkerSources=['data-sw.js','offline-assets.js','src/data-sw.js','src/offline-cache.js','src/offline-bootstrap.js','src/runtime-integrity.js','src/runtime-cache.js','src/data-access.js','src/bridge.js','src/store.js','src/r2fs.js','src/tar.js','src/snapshot.js','src/read-limited.js','src/content-id.js','vendor/fragment-kit-v0.7.0/src/offline/sw-core.js','vendor/fragment-kit-v0.7.0/src/core/cid.js','vendor/fragment-kit-v0.7.0/src/core/bytes.js'].map(at).join(' ');
+  // Chromium checks JSON module imports (src/fragment-config.js imports the site config) against script-src.
   const policy = document.createElement('meta');
   policy.dataset.apptronPolicy = '1';
   policy.httpEquiv = 'Content-Security-Policy';
   policy.content = [
     `default-src 'none'`,
-    `script-src ${cachedResponseSource} ${at('deployment-config.js')} ${at('offline-assets.js')} ${at('src/')} ${at('vendor/')} ${vm ? at('runtime/') + " 'wasm-unsafe-eval'" : ''}`,
+    `script-src ${cachedResponseSource} ${at('deployment-config.js')} ${at('offline-assets.js')} ${at('fragment-kit.config.json')} ${at('src/')} ${at('vendor/')} ${vm ? at('runtime/') + " 'wasm-unsafe-eval'" : ''}`,
     `worker-src ${vm ? "blob: " + at('runtime/') + " " : ""}${serviceWorkerSources}`,
     `style-src ${cachedResponseSource} ${at('deployment-config.js')} ${at('src/')} ${at('vendor/')} ${at('runtime/')} 'unsafe-inline'`,
     `img-src ${at('')} data: blob:`,
