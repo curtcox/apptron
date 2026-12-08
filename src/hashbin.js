@@ -1,4 +1,4 @@
-import * as kit from '../vendor/fragment-kit-v0.5.0/src/index.js';
+import * as kit from '../vendor/fragment-kit-v0.7.0/src/index.js';
 import{config,type,urlState,HashBinDocuments,serializeLegacy,publishTransactions}from'./fragment-config.js';
 export{HashBinDocuments};export const REDIRECT_BYTES=512*1024;
 /** App-owned gzip overlays and COOP redirect policy, using the shared SDK/CID/store core. */
