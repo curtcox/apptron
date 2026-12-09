@@ -2,7 +2,7 @@ import {mountGalleryAi,aiCallback} from './ai-client.js';
 import {config,type} from './fragment-config.js';
 if(aiCallback()) await new Promise(()=>{});
 function mountGallery(options){const gallery=mountOriginalGallery(options);queueMicrotask(()=>void mountGalleryAi({config,type,...options}).catch(error=>{const p=document.createElement('p');p.setAttribute('role','status');p.textContent=error.message;options.container.before(p);}));return gallery;}
-import{mountGallery as mountOriginalGallery}from'../vendor/fragment-kit-v0.7.0/src/index.js';
+import{mountGallery as mountOriginalGallery}from'../vendor/fragment-kit-v0.8.1/src/index.js';
 import{catalog}from'./gallery-catalog.js';
 const container=document.getElementById('gallery'),state={build:doc=>{const sample=catalog.find(sample=>sample.document===doc);return{href:'./?example='+encodeURIComponent(sample.id)};}};
 mountGallery({container,catalog:catalog.map(sample=>({...sample,cover:'gallery/covers/'+sample.id+'.png'})),urlState:state});
