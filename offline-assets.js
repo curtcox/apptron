@@ -72,7 +72,7 @@
     }
   },
   "prefix": "apptron-offline",
-  "version": "apptron-offline-6da1b33676e63a62",
+  "version": "apptron-offline-7ba40a739cbdf80e",
   "assets": [
     "ai-comparison.json",
     "ai-suite.json",
@@ -343,7 +343,7 @@
     "gallery/covers/c-make.png": "1bc709f6ae42c3a918b71117cb5d751b8619d80aa5bbea01d82ae47a97ce9119",
     "gallery/covers/envbuild.png": "f2b141046bab7984868a0d27fb69216bae15ac112c078382cccfd1ce7a0787ac",
     "gallery/covers/esbuild.png": "f7275d490b84f6544fc86125cdb0d3cd1b6c09749876e1317d0d8b358539b131",
-    "gallery/covers/fingerprints.json": "47d05103ffb3618be2550c253c5dd69e9a1f8c557e64cbb0dbb5bc8d285e8f7c",
+    "gallery/covers/fingerprints.json": "4a6f4ba5847a2c8f246df1e833e9d8cbde93d7cc0a9747ef9f69cfc2490fc26f",
     "gallery/covers/fun.png": "e2e00242ab4aa2a6755e4a0e19e6f69af6019036575391c4945eee499c47391a",
     "gallery/covers/go-hello.png": "000d818c4986c0455ac5c4056caf5fdc815b1e9d1a4e41d40ed9f997056d3691",
     "gallery/covers/gripeline.png": "542b6c98a963bbbb0940d64b6773a782424946196ff5ebb6bd94ab7392fc715c",
