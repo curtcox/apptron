@@ -24,3 +24,26 @@ works at `/apptron/` on GitHub Pages and at any localhost subpath.
 ## URL identity and draft recovery
 
 Explicit program, source, example and CID URLs always load their document, independent of browser drafts. Never gate URL loading on a replacement confirmation. The bare homepage opens the default document. Preserve local drafts separately with LocalDrafts and offer Resume saved work. Opening or running a URL must not overwrite saved work; edits retain the previous draft for recovery. Keep stale-load guards and execution isolation.
+
+## Ecosystem principles
+
+This repository is part of the 256t ecosystem and follows
+[PRINCIPLES.md](https://github.com/curtcox/Tools-for-pages-with-state-in-URL-fragments/blob/main/PRINCIPLES.md).
+Where these instructions and the principles disagree, the principles win unless a deviation below
+says otherwise. Do not add an undeclared deviation: if a task needs one, ask the owner, and record
+it here once approved (PRINCIPLES.md §13).
+
+### Deviations
+
+From the first audit against the default branch on 2026-12-09. Each entry is backed by evidence in
+this repository; rules not yet checked are listed separately. Remove an entry when it is fixed.
+
+- **§3.2.1** `src/page-policy.js` enables AI in the CSP only for two hard-coded origins
+  (`https://apptron.hashbin.page/` and `https://curtcox.github.io/apptron/`) and ignores
+  `ai.deployments` in `fragment-kit.config.json`. A fork therefore cannot turn on AI through
+  configuration. Plan: build the AI frame and connect sources from `config.ai.deployments[base]`.
+- **§3.2.1, §6.4** The retrieval provider is hard-coded: overlays are fetched from `https://256t.us/`
+  (`src/apptron-host.js`), and saved-overlay links are built the same way (`src/hashbin-panel.js`).
+  Plan: read the content base from config, which needs a kit-level setting first.
+
+Not yet audited: §5.3, §5.5, §6.2, §6.3, §7.1, §7.2, §10.1, §11.
