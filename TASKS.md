@@ -1,0 +1,66 @@
+# Apptron Online: work
+
+The work list for this repository, in [Tasklines](https://github.com/curtcox/todo/blob/v0.1.0/docs/formats/tasklines.md):
+the only record of what is done and what is left. [docs/plan.md](docs/plan.md) holds the design;
+[docs/implementation.md](docs/implementation.md) the implementation notes and limits;
+[docs/security.md](docs/security.md) the threat model; [docs/gallery-plan.md](docs/gallery-plan.md)
+the gallery's catalog and order of work. Agents: see "Work tracking" in [AGENTS.md](AGENTS.md).
+
+Published at https://apptron.hashbin.page/, with the recovery copy at https://curtcox.github.io/apptron/.
+
+- @curt Owner can:decide,review,release,secrets,ops,legal
+- @claude Coding agent can:js,css,html,go,tests,docs
+
+## Milestones
+
+From docs/plan.md's "Milestones"; docs/implementation.md's "Implemented" records them.
+
+- [x] Spikes: runtime from the submodule, service worker sync, bundles, overlays, `#scratch`, relay ^spikes done:2026-10-26
+- [x] Runtime pipeline: submodule, `runtime.yml`, release, `runtime.lock`, Dependabot ^runtime done:2026-10-26
+- [x] Skeleton and publishing ^skeleton done:2026-10-26
+- [x] Editor and VM ^editor done:2026-10-26
+- [x] Snapshot model and capture ^snapshots done:2026-10-26
+- [x] Sharing, shortening and QR ^sharing done:2026-10-26
+- [x] HashBin, registered on the canonical origin ^hashbin done:2026-11-05
+- [x] Overlays: prebuilt, capture, upload, restore ^overlays done:2026-10-26
+- [x] Gallery and docs: nine examples ^gallery done:2026-10-26
+- [x] Mobile pass ^mobile done:2026-10-26
+- [x] Hardening ^hardening done:2026-10-26
+- [ ] Ask tractordev for permission or a license to redistribute Apptron builds (the upstream repository has none) ^upstream-license needs:legal who:curt
+  From docs/plan.md's "Needs from you".
+- [ ] Test physical phone keyboards on real devices ^real-keyboards needs:ops who:curt
+  Browser viewport tests do not establish real-device compatibility.
+- [ ] Show the gripeline sample in the gallery once a real VM screenshot is captured ^gripeline-sample
+
+## Security
+
+From docs/security.md and Phase 0.1 of docs/gallery-plan.md.
+
+- [x] Contain the DOM bridge: containment patch, storage scoping, `vm.html` CSP, overlay checks, draft and relay consent ^containment done:2026-10-28
+- [ ] D2's broader capability tiers, with picker and download brokers ^brokers
+  Picker, download, raw worker and Go/JS capabilities stay closed until then.
+- [ ] Serve the VM frame from a separate origin (B2 is prepared and waits for one) ^vm-origin needs:decide who:curt
+  Needs a host other than `curtcox.github.io`, and the paired-origin configuration in docs/deployment.md.
+
+## Gallery
+
+From docs/gallery-plan.md's "Order of work". Each example meets its "Definition of done".
+
+- [ ] Phase 0.2: gallery data model, parametrized gallery boot spec, probe script ^gallery-model
+- [ ] Wave 1: about 14 zero-download examples on existing overlays, with the Phase 0.3 categories UI ^gallery-wave1 after:gallery-model
+- [ ] Wave 2: Wanix spikes, each ending in an example or a line in docs/implementation.md saying why not ^gallery-wave2 after:gallery-wave1
+- [ ] Wave 3: small new overlays, after `probe-overlay.sh` sizes are recorded ^gallery-wave3 after:gallery-wave2
+- [ ] Wave 4: the Phase 0.4 screen pane and the big corners ^gallery-wave4 after:gallery-wave3
+- [ ] Moonshots: spike vm-in-vm and ws-from-shell ^gallery-moonshots after:gallery-wave4
+  - [ ] Sign off on ws-from-shell ^ws-from-shell-signoff needs:decide who:curt
+
+## Ecosystem principles
+
+One task per declared deviation's plan (AGENTS.md, "Deviations"). When a task is done, remove
+its deviation from AGENTS.md in the same commit.
+
+- [ ] Build the AI frame and connect sources from `config.ai.deployments[base]` ^ai-config
+  §3.2.1. `src/page-policy.js` enables AI in the CSP only for two hard-coded origins.
+- [ ] Read the overlay content base from config instead of `https://256t.us/` ^content-base
+  §3.2.1, §6.4. Needs the kit's own setting first (Fragment Kit `^service-bases`).
+- [ ] Audit §5.3, §5.5, §6.2, §6.3, §7.1, §7.2, §10.1 and §11 ^audit-rest

@@ -288,6 +288,8 @@ Examples that teach Apptron Online's own features.
 
 ## Order of work
 
+Progress is tracked in [TASKS.md](../TASKS.md).
+
 1. **Phase 0.1**: the containment patch, storage scoping, the `vm.html` CSP, overlay checks and the isolation spike.
 2. **Phase 0.2** data model, parametrized gallery boot spec, probe script.
 3. **Wave 1: zero-download and existing overlays.** inside-linux, my-binfmt,

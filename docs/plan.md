@@ -216,6 +216,8 @@ LICENSE-graphvizonline  README.md  AGENTS.md
 
 ## Milestones
 
+Progress is tracked in [TASKS.md](../TASKS.md).
+
 0. **Spikes (go/no-go, before building the UI).** On localhost with a static server:
    (a) build the runtime from the submodule with `scripts/build-runtime.sh`, boot it from
    a subpath (as on Pages) and reach a shell in console mode; (b) the service worker
