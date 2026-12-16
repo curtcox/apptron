@@ -39,8 +39,10 @@ From docs/security.md and Phase 0.1 of docs/gallery-plan.md.
 - [x] Contain the DOM bridge: containment patch, storage scoping, `vm.html` CSP, overlay checks, draft and relay consent ^containment done:2026-10-28
 - [ ] D2's broader capability tiers, with picker and download brokers ^brokers
   Picker, download, raw worker and Go/JS capabilities stay closed until then.
-- [ ] Serve the VM frame from a separate origin (B2 is prepared and waits for one) ^vm-origin needs:decide who:curt
+- [ ] Serve the VM frame from a separate origin (B2 is prepared and waits for one) ^vm-origin needs:js
   Needs a host other than `curtcox.github.io`, and the paired-origin configuration in docs/deployment.md.
+  Owner 2026-12-16 (asked in session): use a hashbin.page subdomain
+  - [ ] Create the DNS record for the VM subdomain on hashbin.page ^vm-dns needs:ops who:curt
 
 ## Gallery
 
@@ -52,7 +54,8 @@ From docs/gallery-plan.md's "Order of work". Each example meets its "Definition 
 - [ ] Wave 3: small new overlays, after `probe-overlay.sh` sizes are recorded ^gallery-wave3 after:gallery-wave2
 - [ ] Wave 4: the Phase 0.4 screen pane and the big corners ^gallery-wave4 after:gallery-wave3
 - [ ] Moonshots: spike vm-in-vm and ws-from-shell ^gallery-moonshots after:gallery-wave4
-  - [ ] Sign off on ws-from-shell ^ws-from-shell-signoff needs:decide who:curt
+  - [x] Sign off on ws-from-shell ^ws-from-shell-signoff needs:decide who:curt done:2026-12-16
+    Owner 2026-12-16 (asked in session): approved as a spike, only after ^vm-origin is live, and only when the user types the command
 
 ## Ecosystem principles
 
