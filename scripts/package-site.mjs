@@ -14,7 +14,7 @@ writeFileSync(`${output}/deployment-config.js`, configurationScript(config));
 if (config.role === 'vm') {
  for (const file of ['ai-comparison.json','ai-suite.json','index.html','gallery.html','docs.html','examples','vendor','gallery','fragment-kit.config.json','manifest.webmanifest']) rmSync(`${output}/${file}`, { recursive: true, force: true });
  for (const file of ['ai-client.js','app.js','hashbin.js','hashbin-panel.js','share-links.js','qr-panel.js','gallery.js','examples.js','keybar.js','txtar-mode.js','local-drafts.js','fragment-config.js','fragment-ui.css','gallery-catalog.js','gallery-kit.css']) rmSync(`${output}/src/${file}`, { force: true });
- for(const file of ['LICENSE','src/core/bytes.js','src/core/cid.js','src/offline/sw-core.js']){const to=output+'/vendor/fragment-kit-v0.12.0/'+file;mkdirSync(to.slice(0,to.lastIndexOf('/')),{recursive:true});cpSync('vendor/fragment-kit-v0.12.0/'+file,to);}
+ for(const file of ['LICENSE','src/core/bytes.js','src/core/limits.js','src/core/cid.js','src/offline/sw-core.js']){const to=output+'/vendor/fragment-kit-v0.12.0/'+file;mkdirSync(to.slice(0,to.lastIndexOf('/')),{recursive:true});cpSync('vendor/fragment-kit-v0.12.0/'+file,to);}
  writeFileSync(output+'/_headers', vmHeaders(config.editorOrigin, config.vmURL));
 }
 if (config.role === 'editor' && config.vmURL) rmSync(`${output}/vm.html`);
