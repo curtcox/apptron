@@ -19,7 +19,7 @@
   // Firefox checks synthetic cached responses against the worker entry URL.
   // Keep the exception exact; user-data and arbitrary origin scripts remain excluded.
   const cachedResponseSource=at('data-sw.js'),vmCacheSource=new URL('data-sw.js',vmFrame).href;
-  const serviceWorkerSources=['data-sw.js','offline-assets.js','src/data-sw.js','src/offline-cache.js','src/offline-bootstrap.js','src/runtime-integrity.js','src/runtime-cache.js','src/data-access.js','src/bridge.js','src/store.js','src/r2fs.js','src/tar.js','src/snapshot.js','src/read-limited.js','src/content-id.js','vendor/fragment-kit-v0.8.1/src/offline/sw-core.js','vendor/fragment-kit-v0.8.1/src/core/cid.js','vendor/fragment-kit-v0.8.1/src/core/bytes.js'].map(at).join(' ');
+  const serviceWorkerSources=['data-sw.js','offline-assets.js','src/data-sw.js','src/offline-cache.js','src/offline-bootstrap.js','src/runtime-integrity.js','src/runtime-cache.js','src/data-access.js','src/bridge.js','src/store.js','src/r2fs.js','src/tar.js','src/snapshot.js','src/read-limited.js','src/content-id.js','vendor/fragment-kit-v0.12.0/src/offline/sw-core.js','vendor/fragment-kit-v0.12.0/src/core/cid.js','vendor/fragment-kit-v0.12.0/src/core/bytes.js'].map(at).join(' ');
   // Chromium checks JSON module imports (src/fragment-config.js imports the site config) against script-src.
   const policy = document.createElement('meta');
   policy.dataset.apptronPolicy = '1';
@@ -31,7 +31,7 @@
     `style-src ${cachedResponseSource} ${at('deployment-config.js')} ${at('src/')} ${at('vendor/')} ${at('runtime/')} 'unsafe-inline'`,
     `img-src ${at('')} data: blob:`,
     `font-src ${cachedResponseSource} ${at('vendor/')} data:`,
-    `connect-src ${cachedResponseSource} ${vm ? 'blob: ' + at('runtime/') + ' ' + at('runtime.lock') + ' ' + at('vm-data/') + ' ' + relaySource : at('') + ' https://256t.us https://hashbin.org https://is.gd https://api.allorigins.win' + aiProviders}`,
+    `connect-src ${cachedResponseSource} ${vm ? 'blob: ' + at('runtime/') + ' ' + at('runtime.lock') + ' ' + at('vm-data/') + ' ' + relaySource : at('') + ' https://256t.us https://hashbin.org https://is.gd https://api.allorigins.win https://subetha.us' + aiProviders}`,
     `frame-src ${vm ? "'none'" : vmFrame + " " + vmCacheSource + aiFrame}`,
     `media-src ${vm ? "'none'" : 'blob:'}`,
     `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`,

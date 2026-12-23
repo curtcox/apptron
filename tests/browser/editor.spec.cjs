@@ -58,3 +58,13 @@ test('shared snapshots always require manual Run and preserve the edited source'
  await page.goto(url);await page.locator('body[data-ready="true"]').waitFor();
  expect(await page.evaluate(()=>ApptronOnline.getSource())).toBe(mine);await expect(page.locator('#terminal iframe')).toHaveCount(0);
 });
+
+test('a report about the VM leaves out what the snapshot made it say',async({page})=>{
+ await ready(page);
+ await page.evaluate(()=>{ApptronOnline.host.run=async()=>{throw Object.assign(new Error('cat: diary.txt: words from the terminal'),{fromVM:true});};});
+ await page.locator('#run').click();await expect(page.locator('#status')).toContainText('words from the terminal');
+ await page.locator('.fk-status-summary').getByRole('button',{name:'Report this problem'}).click();
+ await expect(page.locator('#feedback-title')).toHaveValue('Running: The VM reported an error.');
+ const report=await page.locator('#feedback-dialog').evaluate(dialog=>dialog.innerText+[...dialog.querySelectorAll('input,textarea')].map(field=>field.value).join('\n'));
+ expect(report).toContain('The VM reported an error.');expect(report).not.toContain('diary');expect(report).not.toContain('terminal');
+});

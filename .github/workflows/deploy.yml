@@ -20,7 +20,7 @@ jobs:
     uses: curtcox/Tools-for-pages-with-state-in-URL-fragments/.github/workflows/pages.yml@v2
     with:
       path: dist
-      verify-marker: apptron-fragment-kit-v0.8.1
+      verify-marker: apptron-fragment-kit-v0.12.0
       stage-command: |
         npm ci
         scripts/fetch-runtime.sh

@@ -32,7 +32,7 @@ test('HashBin Publish saves snapshots and gzip overlays with the pinned SDK and 
  assert.equal((await store.publish(overlay,{src},true)).cid,cidOf(overlay));assert.equal(calls[1].options.contentType,'application/gzip');assert.deepEqual([...calls[1].bytes],[31,139,8]);
  store.client.publish=async()=>({cid:cidOf(payload+' ')});await assert.rejects(store.publish(payload,{src}),/does not match|CID/);
  // The kit store loads the pinned SDK v0.6.0 by default; v0.4.0 stays vendored for explicit loadSDK.
- for(const[file,sri]of[['hashbin-sdk-v0.7.0.mjs','sha384-K9w0gFkAbvv/pTnPWddDQBOd5GnfO66M7VBaqUXIFrlqbGGOHSKSN3KlMs2WyWC+'],['hashbin-sdk-v0.4.0.mjs','sha384-zzmaXw5svWRp0YF//G5ytyeqEowixccM/hHVDth46FnGrIlPS7fPki5vbhv+bWCr']])assert.equal('sha384-'+require('node:crypto').createHash('sha384').update(require('node:fs').readFileSync(new URL('../vendor/fragment-kit-v0.8.1/vendor/'+file,import.meta.url))).digest('base64'),sri);
+ for(const[file,sri]of[['hashbin-sdk-v0.7.0.mjs','sha384-K9w0gFkAbvv/pTnPWddDQBOd5GnfO66M7VBaqUXIFrlqbGGOHSKSN3KlMs2WyWC+'],['hashbin-sdk-v0.4.0.mjs','sha384-zzmaXw5svWRp0YF//G5ytyeqEowixccM/hHVDth46FnGrIlPS7fPki5vbhv+bWCr']])assert.equal('sha384-'+require('node:crypto').createHash('sha384').update(require('node:fs').readFileSync(new URL('../vendor/fragment-kit-v0.12.0/vendor/'+file,import.meta.url))).digest('base64'),sri);
 });
 test('isolated editors save through a redirect that verifies original binary bytes and restores the snapshot',async()=>{
  const transactionStorage=memoryStore(),payload=new Uint8Array([31,139,8]);let mode,outcome='approve';
@@ -46,7 +46,7 @@ test('isolated editors save through a redirect that verifies original binary byt
  try{assert.deepEqual(await store.publish(payload,{src},true),{redirected:true});assert.equal(mode,'redirect');}finally{delete globalThis.crossOriginIsolated;}
  assert.equal(await store.published('#'+cidOf('x')),null);seed();
  assert.deepEqual(await store.published('#hashbin_publish=s&cid=x'),{cid:cidOf(payload),snapshot:{src},overlay:true});
- outcome='cancel';seed();assert.deepEqual(await store.published('#hashbin_publish=s&error=access_denied'),{error:'The save was cancelled on HashBin.',snapshot:{src},overlay:true});assert.equal(transactionStorage.data.size,0);
+ outcome='cancel';seed();assert.deepEqual(await store.published('#hashbin_publish=s&error=access_denied'),{error:'The save was cancelled on HashBin.',expected:true,snapshot:{src},overlay:true});assert.equal(transactionStorage.data.size,0);
 });
 test('tokens from an earlier OAuth flow are revoked server-side before they are cleared',async()=>{
  const storage=memoryStore();let loaded=0,revoked=0;

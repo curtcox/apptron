@@ -6,7 +6,7 @@ import { ApptronHost, ensureServiceWorker } from './apptron-host.js';
 import { parseSnapshot, serializeSnapshot, MAX_TEXT_BYTES } from './snapshot.js';
 import { MAX_OVERLAY_BYTES } from './overlay.js';
 import {config,type,urlState,LZString}from'./fragment-config.js';
-import{LocalDrafts,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog,OfflineClient,openLibrary,createLibraryPanel}from'../vendor/fragment-kit-v0.8.1/src/index.js';
+import{LocalDrafts,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog,OfflineClient,openLibrary,createLibraryPanel,showFailure,reportButton,recordStep}from'../vendor/fragment-kit-v0.12.0/src/index.js';
 import { HashBinDocuments, HashBinStore } from './hashbin.js';
 import { HashBinPanel } from './hashbin-panel.js';
 import { getRelay, setRelay } from './network.js';
@@ -14,6 +14,14 @@ import { loadExample } from './examples.js';
 import { setupKeybar } from './keybar.js';
 import { installTxtarMode } from './txtar-mode.js';
 const $ = id => document.getElementById(id);
+// The VM's page runs the snapshot's own code, so its messages may hold files or terminal text:
+// the reader sees them, and a report only says that the VM failed.
+function failed(node, error, doing) {
+  if (!error?.fromVM) { showFailure(node, error, { doing }); return; }
+  node.textContent = error.message;
+  const button = reportButton(new Error('The VM reported an error.'), { doing });
+  if (button) node.append(' ', button);
+}
 Object.assign(globalThis,{LZString,HashBinDocuments});
 let aiUI=null,navigationError=null;const status = message => { if(!navigationError)$('status').textContent = message; };
 try { deployment(); } catch (error) { status(error.message); for (const button of document.querySelectorAll('button')) button.disabled = true; throw error; }
@@ -27,7 +35,9 @@ const shell=createShell({config});shell.header.querySelector('.fk-brand').replac
 for(const link of shell.header.querySelectorAll('a')){if(link.textContent==='Docs ↗')link.href='docs.html';if(link.textContent==='Gallery ↗')link.href='gallery.html';}
 for(const link of shell.drawer.body.querySelectorAll('a')){if(link.textContent==='Docs ↗')link.href='docs.html';if(link.textContent==='Gallery ↗')link.href='gallery.html';}
 shell.header.querySelector('.fk-more').id='more-toggle';
-compactShell({header:shell.header,status:document.querySelector('.statusbar')});oldHeader.remove();
+document.querySelector('.statusbar').append(shell.offlineStatus);shell.status.remove();compactShell({header:shell.header,status:document.querySelector('.statusbar')});oldHeader.remove();
+// The kit's bar stays one slim line; Run and the other actions have the row below it.
+const actionBar=document.createElement('div');actionBar.className='fk-compact action-bar';shell.toolbar.hidden=false;actionBar.append(shell.toolbar);shell.header.after(actionBar);
 const toolbar=document.querySelector('.toolbar'),menu=document.querySelector('.more .menu');
 for(const id of ['run','share','qr'])shell.toolbar.append($(id));
 $('share').textContent='Share';$('qr').textContent='QR';
@@ -82,7 +92,7 @@ let panel = new HashBinPanel({ store, container:shell.drawer.body, getSnapshot: 
   }
 });
 const describe=doc=>{const src=doc?.src??doc?.source;try{const file=parseSnapshot(src).files.find(file=>!file.binary&&!file.path.startsWith('.apptron/'));return file?new TextDecoder().decode(file.data).split('\n').find(line=>line.trim()&&!line.startsWith('#!'))??file.path:src;}catch{return src??'';}};
-const library=await openLibrary({config,type,describe}).catch(error=>{status(error.message);return null;});
+const library=await openLibrary({config,type,describe}).catch(error=>{failed($('status'),error,'Opening the library');return null;});
 let libraryPanel=null;
 if(library)libraryPanel=createLibraryPanel({library,store,urlState,getSnapshot:()=>type.normalize({src:source()}),getFingerprint:source,container:shell.toolbar,drafts,
   onLoad:doc=>{panel.cancelLoad();setSource(doc.src,provenance('stored'));writeURL();status('Library revision loaded — press Run to boot it.');}});
@@ -90,7 +100,7 @@ editor.session.on('change', sourceChanged);
 setupKeybar($('keybar'), host);
 $('run').onclick = async () => {
   if ($('run').disabled) return;
-  const text = source(), version = revision;
+  const text = source(), version = revision;let booting = false;
   try {
     parseSnapshot(text);
     const networkGrant = await host.approveNetwork(text, getRelay(), value => confirm(`Allow this snapshot to use the network through ${value}? It can reach services on your network. Permission is for this exact snapshot and runtime in this tab. Use Network to revoke access.`));
@@ -98,16 +108,17 @@ $('run').onclick = async () => {
     networkLabel();
     $('run').disabled = true; $('run').textContent = 'Booting…'; $('vm-dot').classList.add('muted');
     if (matchMedia('(max-width:767px)').matches) view('preview');
+    booting = true;recordStep('pressed Run', { network: Boolean(networkGrant), from: sourceOrigin.kind });
     await host.run(text, { networkGrant, allowMismatch: commit => confirm(`This overlay was made for runtime ${commit.slice(0, 7)}. It may not work with this runtime. Load it anyway?`) });
-    if (host.running) { $('vm-dot').classList.remove('muted'); dirty = false; }
-  } catch (error) { status(error.message); }
+    if (host.running) { $('vm-dot').classList.remove('muted'); dirty = false;recordStep('the VM is running'); }
+  } catch (error) { if (booting && !/ cancelled\.$/.test(error.message)) failed($('status'), error, 'Running'); else status(error.message); }
   finally { $('run').disabled = false; $('run').innerHTML = '<span aria-hidden="true">▶</span> Run'; }
 };
 $('reset').onclick = async () => {
   if (!host.uuid) { status('Run a snapshot before resetting its VM.'); return; }
   if (!confirm('Reset this VM’s project, home, public files, and disk changes? The editor text is kept.')) return;
-  try { await host.reset(); status('VM reset. Press Run for a clean boot.'); $('vm-dot').classList.add('muted'); }
-  catch (error) { status(error.message); }
+  try { recordStep('reset the VM'); await host.reset(); status('VM reset. Press Run for a clean boot.'); $('vm-dot').classList.add('muted'); }
+  catch (error) { failed($('status'), error, 'Resetting the VM'); }
 };
 $('capture').onclick = async () => {
   if (!host.running) { status('Run a snapshot before capturing project files.'); return; }
@@ -118,9 +129,10 @@ $('capture').onclick = async () => {
     const result = await host.captureSnapshot();
     if (revision !== version) { status('Editor changed during capture. Capture again to replace it.'); return; }
     setSource(result.source, sourceOrigin.kind === 'example' ? provenance('local') : sourceOrigin);writeURL(); host.source = result.source;
+    recordStep('captured the project files', { skipped: result.skipped.length });
     status(result.skipped.length ? `Captured project. Skipped: ${result.skipped.join(', ')}` : 'Project files captured into the editor.');
     view('code');
-  } catch (error) { status(error.message); }
+  } catch (error) { failed($('status'), error, 'Capturing the project files'); }
   finally { $('capture').disabled = false; }
 };
 function links(){return urlState.build({src:source()},{run:false});}
@@ -156,8 +168,8 @@ $('capture-overlay').onclick = async () => {
     $('overlay-download').href = overlayURL;
     $('overlay-message').textContent = `${(overlayBlob.length / 1048576).toFixed(2)} MiB compressed. ` + (overlayBlob.length > MAX_OVERLAY_BYTES ? 'This overlay exceeds HashBin’s 5 MiB limit. Download it or use a prebuilt gallery overlay.' : 'Download it, or save it to HashBin and add its CID to your snapshot.');
     $('overlay-upload').disabled = overlayBlob.length > MAX_OVERLAY_BYTES;
-    $('overlay-dialog').showModal(); status('Disk overlay captured.');
-  } catch (error) { status(error.message); }
+    $('overlay-dialog').showModal(); status('Disk overlay captured.');recordStep('captured an overlay', { bytes: overlayBlob.length });
+  } catch (error) { failed($('status'), error, 'Capturing the overlay'); }
   finally { $('capture-overlay').disabled = false; }
 };
 $('overlay-upload').onclick = () => { $('overlay-dialog').close(); panel.openSave(overlayBlob); };
@@ -168,7 +180,7 @@ async function openURL(href,{initial=false}={}){
  if(!initial&&lastNavigation===href)return;lastNavigation=href;
  const current=++navigationRevision;navigationError=null;urlState.cancel();panel.cancelLoad();libraryPanel?.cancelLoad();
  try{
-  const intent=urlState.parse(href);
+  const intent=urlState.parse(href);recordStep('opened a snapshot',{from:intent.kind});
   if(intent.kind==='publish'){
    const result=await store.published(intent.hash);if(current!==navigationRevision)return;
    if(result?.kind){ // Detached library/revision export: its CID is not the document's.
@@ -184,11 +196,11 @@ async function openURL(href,{initial=false}={}){
    setSource(doc.src,provenance('hashbin',intent.cid));const link=urlState.link(href,intent.cid);history.replaceState(null,'',new URL(link).pathname+new URL(link).search+new URL(link).hash);lastNavigation=location.href;savedLink={source:source(),url:location.href};status('Loaded snapshot. Press Run to boot it.');void libraryPanel?.opened({src:doc.src},{kind:'cid',source:intent.cid});
   }else if(intent.kind==='source'){setSource(intent.doc.src,provenance('share'));writeURL();void libraryPanel?.opened(intent.doc,{kind:'link'});}
   else if(intent.kind==='example'||initial){const id=intent.kind==='example'?intent.id:'hello-shell',text=await loadExample(id);if(current!==navigationRevision)return;setSource(text,provenance('example',id));if(intent.kind==='example')writeURL();void libraryPanel?.opened({src:text},{record:false});}
- }catch(error){if(current===navigationRevision){navigationError=error;$('status').textContent=error.message;}}
+ }catch(error){if(current===navigationRevision){navigationError=error;failed($('status'),error,'Opening the link');}}
 }
 const offline=new OfflineClient({url:'./data-sw.js',timeout:90000,onStatus:result=>{shell.offlineStatus.textContent=result.ready?'Available offline':'Offline setup incomplete';},onUpdate:()=>{update.hidden=false;shell.offlineStatus.textContent='Offline update ready';}});
 const repair=document.createElement('button'),update=document.createElement('button');repair.id='offline-repair';repair.textContent='Repair offline copy';update.id='offline-update';update.textContent='Update and reload';update.hidden=true;shell.drawer.body.append(repair,update);
-repair.onclick=()=>offline.repair().catch(error=>{shell.offlineStatus.textContent=error.message;});
+repair.onclick=()=>offline.repair().catch(error=>failed(shell.offlineStatus,error,'Repairing the offline copy'));
 update.onclick=()=>{saveDraft();writeURL();offline.activateUpdate();};
 let controlled=Boolean(navigator.serviceWorker?.controller);
 navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(controlled){saveDraft();writeURL();location.reload();}else controlled=true;});

@@ -31,6 +31,8 @@ export async function dataGrant(message) {
     navigator.serviceWorker.controller.postMessage(message, [channel.port2]);
   });
 }
+// Marks what the VM's page said, which the snapshot's code can influence.
+const fromVM = message => Object.assign(new Error(message.slice(0, 1000)), { fromVM: true });
 export class ApptronHost {
   constructor(container, status = () => {}) { this.container = container; this.status = status; this.generation = 0; this.networkGrants = new NetworkGrants(); }
   async approveNetwork(source, relay, confirm) {
@@ -118,7 +120,7 @@ export class ApptronHost {
           const pending = this.requests.get(event.data.id);
           if (!pending) return;
           this.requests.delete(event.data.id);
-          if (typeof event.data.error === 'string') pending.reject(new Error(event.data.error.slice(0, 1000)));
+          if (typeof event.data.error === 'string') pending.reject(fromVM(event.data.error));
           else pending.resolve(event.data.value);
           return;
         }
@@ -133,7 +135,7 @@ export class ApptronHost {
           if (!settled) { settled = true; resolve(); }
         }
         if (event.data.type === 'apptron-error') {
-          fail(new Error(event.data.message.slice(0, 1000)));
+          fail(fromVM(event.data.message));
         }
       };
       window.addEventListener('message', onMessage);
