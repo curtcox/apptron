@@ -6,7 +6,7 @@ import { ApptronHost, ensureServiceWorker } from './apptron-host.js';
 import { parseSnapshot, serializeSnapshot, MAX_TEXT_BYTES } from './snapshot.js';
 import { MAX_OVERLAY_BYTES } from './overlay.js';
 import {config,type,urlState,LZString}from'./fragment-config.js';
-import{LocalDrafts,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog,OfflineClient,openLibrary,createLibraryPanel,showFailure,reportButton,recordStep}from'../vendor/fragment-kit-v0.12.0/src/index.js';
+import{LocalDrafts,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog,OfflineClient,openLibrary,createLibraryPanel,showFailure,reportButton,recordStep}from'../vendor/fragment-kit-v0.12.1/src/index.js';
 import { HashBinDocuments, HashBinStore } from './hashbin.js';
 import { HashBinPanel } from './hashbin-panel.js';
 import { getRelay, setRelay } from './network.js';

@@ -68,3 +68,18 @@ test('a report about the VM leaves out what the snapshot made it say',async({pag
  const report=await page.locator('#feedback-dialog').evaluate(dialog=>dialog.innerText+[...dialog.querySelectorAll('input,textarea')].map(field=>field.value).join('\n'));
  expect(report).toContain('The VM reported an error.');expect(report).not.toContain('diary');expect(report).not.toContain('terminal');
 });
+
+test('an error that quotes an invalid snapshot is reported without its words',async({page,context,baseURL})=>{
+ const {fakeReportsRelay}=await import('../../vendor/fragment-kit-v0.12.1/testing/fixtures/fake-reports-relay.mjs');
+ const relay=await fakeReportsRelay(context);const settings={...relay.settings,deployments:[new URL('./',baseURL).href]};
+ await context.route(/\/src\/core\/config\.js$/,async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace('validateFeedbackConfig(input.feedback)',`validateFeedbackConfig({...input.feedback,problemReports:${JSON.stringify(settings)}})`)});});
+ await ready(page);
+ // The path makes the snapshot invalid, so the app can't give the reporter a document to compare with.
+ const source='# apptron snapshot v1\n-- ../planted-diary.txt --\nplanted private sentence\n';
+ const invalid=await page.evaluate(async source=>{ApptronOnline.editor.setValue(source,-1);const {parseSnapshot}=await import('./src/snapshot.js');try{parseSnapshot(source);return false;}catch{return true;}},source);expect(invalid).toBe(true);
+ await page.evaluate(()=>{setTimeout(()=>{throw new Error('Could not read ../planted-diary.txt: planted private sentence');});});
+ const notice=page.locator('.fk-error-notice');await notice.getByRole('button',{name:'Report this problem'}).click();
+ const dialog=page.getByRole('dialog',{name:'Report a problem'});await expect(dialog).toContainText('Nothing has been sent yet');expect(await dialog.locator('pre').textContent()).not.toContain('planted');
+ await dialog.getByRole('button',{name:'Send report'}).click();await expect.poll(()=>relay.reports.length).toBe(1);
+ const [{text}]=relay.reports;expect(JSON.parse(text).errors).toHaveLength(1);expect(text).toContain('[message left out: the document could not be read]');expect(text).not.toContain('planted');expect(text).not.toContain(encodeURIComponent('private sentence'));
+});
