@@ -1,6 +1,6 @@
 # Apptron Online: work
 
-The work list for this repository, in [Tasklines](https://github.com/curtcox/todo/blob/v0.1.0/docs/formats/tasklines.md):
+The work list for this repository, in [Tasklines](https://github.com/curtcox/todo/blob/v0.2.0/docs/formats/tasklines.md):
 the only record of what is done and what is left. [docs/plan.md](docs/plan.md) holds the design;
 [docs/implementation.md](docs/implementation.md) the implementation notes and limits;
 [docs/security.md](docs/security.md) the threat model; [docs/gallery-plan.md](docs/gallery-plan.md)
