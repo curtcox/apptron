@@ -72,7 +72,7 @@
     }
   },
   "prefix": "apptron-offline",
-  "version": "apptron-offline-9e2de80817069fc0",
+  "version": "apptron-offline-239a1f6e032f0e2d",
   "assets": [
     "ai-comparison.json",
     "ai-suite.json",
@@ -397,7 +397,7 @@
     "examples/screenshots/wasm.png": "5f5f7e07334258b905e4539c989126a7049b1d913ca2620463b8dee4254ccade",
     "examples/wasm.txtar": "4e5cdc3088f8a7a5beb851336176760e1c88824d72bcac6ffed8f667cbc6702d",
     "favicon.svg": "26a14d5abfe6cdc904d083d3d136edb27b90dd2f2fefc9605f28c50dc78f0fea",
-    "fragment-kit.config.json": "2a63869dc5c9ec518922ae7a6c1faa35d4edaa5d33caf0d8e6bf7b72e06e7614",
+    "fragment-kit.config.json": "a9a5e7861cf1999e11c27a368da128ac9acc4b48c3e1787af945f4bc545bcdff",
     "gallery.html": "268e88cd5182205c643ad3072900b0e88b9b64572d4ab16f566739f5215a7451",
     "gallery/covers/c-make.png": "1bc709f6ae42c3a918b71117cb5d751b8619d80aa5bbea01d82ae47a97ce9119",
     "gallery/covers/envbuild.png": "f2b141046bab7984868a0d27fb69216bae15ac112c078382cccfd1ce7a0787ac",
