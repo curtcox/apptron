@@ -27,11 +27,15 @@ From docs/plan.md's "Milestones"; docs/implementation.md's "Implemented" records
 - [x] Gallery and docs: nine examples ^gallery done:2026-10-26
 - [x] Mobile pass ^mobile done:2026-10-26
 - [x] Hardening ^hardening done:2026-10-26
-- [ ] Ask tractordev for permission or a license to redistribute Apptron builds (the upstream repository has none) ^upstream-license needs:legal who:curt
+- [x] Ask tractordev for permission or a license to redistribute Apptron builds (the upstream repository has none) ^upstream-license needs:legal who:curt done:2026-12-31
   From docs/plan.md's "Needs from you".
-- [ ] Test physical phone keyboards on real devices ^real-keyboards needs:ops who:curt
+  Owner 2026-12-31 (asked in session): post it as written, from the owner's GitHub account. Asked in a comment on their open issue "add MIT license": https://github.com/tractordev/apptron/issues/298#issuecomment-8259226221. No answer yet, so there is still no license; ^upstream-answer follows it up.
+- [-] Test physical phone keyboards on real devices ^real-keyboards needs:ops who:curt
   Browser viewport tests do not establish real-device compatibility.
+  Owner 2026-12-31 (asked in session): close the small device checks and say in the docs what has not been tried on real hardware. A bug report reopens it.
 - [ ] Show the gripeline sample in the gallery once a real VM screenshot is captured ^gripeline-sample
+- [ ] Follow up the license question to tractordev ^upstream-answer who:claude needs:docs start:2027-02-01
+  Read https://github.com/tractordev/apptron/issues/298 before then too. A yes or a license: record it and credit them. A no: take the builds down, as the message promised. No answer by 2027-02-01: ask the owner whether to take the build down.
 
 ## Security
 
@@ -43,7 +47,8 @@ From docs/security.md and Phase 0.1 of docs/gallery-plan.md.
 - [ ] Serve the VM frame from a separate origin (B2 is prepared and waits for one) ^vm-origin needs:js
   Needs a host other than `curtcox.github.io`, and the paired-origin configuration in docs/deployment.md.
   Owner 2026-12-16 (asked in session): use a hashbin.page subdomain
-  - [ ] Create the DNS record for the VM subdomain on hashbin.page ^vm-dns needs:ops who:curt
+  - [ ] Create the DNS record for the VM subdomain on hashbin.page ^vm-dns who:claude
+    Owner 2026-12-31 (asked in session): agents may finish this, with the owner signing in or approving each step and making any new token personally. It shares the $25 total agreed for live checks, from credit already there; never add money.
 
 ## Gallery
 
@@ -81,3 +86,5 @@ its deviation from AGENTS.md in the same commit.
   Fragment Kit v0.12.0: button, offer after errors, steps (opened a snapshot, pressed Run, the VM is running, captured, reset), docs.html#problem-reports. The kit's contract tests run here signed out against a fake relay: planted text, key and address are absent, nothing is sent before Send, no button without a topic. A browser test checks that words from the VM are left out. Chromium and phone size here; CI runs the rest and the VM boot. Off until the owner makes a topic (subetha reports init @you/apptron-reports) and sets feedback.problemReports in fragment-kit.config.json.
   The VM's separate site also needs the kit's src/core/limits.js, now shipped and checked by tests/vm-artifact.test.js; the VM boot tests pass in CI
   Now on Fragment Kit v0.12.1: an error is reported without its message when the document can't be read, and the report panel loads its QR code only when used
+- [ ] Say in the docs what has not been tried on real hardware: phone keyboards ^untested-hardware who:claude needs:docs
+  Owner 2026-12-31 (asked in session): close the small device checks and say in the docs what has not been tried on real hardware. A bug report reopens it.
