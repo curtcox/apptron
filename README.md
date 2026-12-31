@@ -76,6 +76,10 @@ For a locally installed browser, the Playwright config accepts
 `scripts/render-gallery.cjs` takes real terminal screenshots with the local server
 running. Set `APPTRON_RELAY=ws://localhost:8080/x/net` to include envbuild.
 
+## Not tried on real hardware
+
+Typing was tested with simulated phones, not with the on-screen keyboards of real ones. If you see a problem there, please open an issue.
+
 ## Runtime and deployment
 
 Apptron is pinned as a submodule at `c4cb2dba29dd245638b55674f6d38ea9cf97a92b`
