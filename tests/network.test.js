@@ -19,3 +19,7 @@ test('the frame entry rejects an ambient relay and a serialized/forged grant',as
  await assert.rejects(()=>host.startFrame({source,manifest,relay:'wss://relay.test/'}),/snapshot grant/);
  await assert.rejects(()=>host.startFrame({source,manifest,networkGrant:{}}),/missing|revoked/);
 });
+test('saved overlays come from the configured 256t host, and the VM frame has none',()=>{
+ assert.equal(new ApptronHost(null,()=>{},{contentBase:'https://cid.fork.example/'}).overlayURL('AAAA'),'https://cid.fork.example/AAAA');
+ assert.throws(()=>new ApptronHost(null).overlayURL('AAAA'),/No 256t content host/);
+});

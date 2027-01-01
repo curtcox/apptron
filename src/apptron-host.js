@@ -34,11 +34,16 @@ export async function dataGrant(message) {
 // Marks what the VM's page said, which the snapshot's code can influence.
 const fromVM = message => Object.assign(new Error(message.slice(0, 1000)), { fromVM: true });
 export class ApptronHost {
-  constructor(container, status = () => {}) { this.container = container; this.status = status; this.generation = 0; this.networkGrants = new NetworkGrants(); }
+  constructor(container, status = () => {}, { contentBase } = {}) { this.contentBase = contentBase; this.container = container; this.status = status; this.generation = 0; this.networkGrants = new NetworkGrants(); }
   async approveNetwork(source, relay, confirm) {
     parseSnapshot(source);
     const lock = await this.config();
     return this.networkGrants.request(source, lock.commit, relay, confirm);
+  }
+  /** Where a saved overlay is downloaded: the config's 256t content host. The VM frame has none and never downloads one. */
+  overlayURL(cid) {
+    if (!this.contentBase) throw new Error('No 256t content host is configured.');
+    return new URL(cid, this.contentBase).href;
   }
   revokeNetwork() { this.networkGrants.revoke(); this.stop(); }
   async config() {
@@ -72,7 +77,7 @@ export class ApptronHost {
       const ref = snapshot.metadata.overlay;
       const gallery = ref.startsWith('gallery/');
       if (!gallery && (!isCID(ref) || cidLength(ref) > MAX_OVERLAY_BYTES)) throw new Error('Invalid overlay CID or overlay exceeds 5 MiB.');
-      const url = gallery ? new URL(`overlays/${ref.slice(8)}.tar.gz`, runtime) : `https://256t.us/${ref}`;
+      const url = gallery ? new URL(`overlays/${ref.slice(8)}.tar.gz`, runtime) : this.overlayURL(ref);
       const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
       if (!response.ok) throw new Error(`Overlay download failed (HTTP ${response.status}).`);
       const data = await readLimited(response, gallery ? 128 * 1024 * 1024 : MAX_OVERLAY_BYTES);

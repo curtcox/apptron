@@ -71,12 +71,10 @@ it here once approved (PRINCIPLES.md §13).
 From the first audit against the default branch on 2026-12-09. Each entry is backed by evidence in
 this repository; rules not yet checked are listed separately. Remove an entry when it is fixed.
 
-- **§3.2.1** `src/page-policy.js` enables AI in the CSP only for two hard-coded origins
-  (`https://apptron.hashbin.page/` and `https://curtcox.github.io/apptron/`) and ignores
-  `ai.deployments` in `fragment-kit.config.json`. A fork therefore cannot turn on AI through
-  configuration. Plan: build the AI frame and connect sources from `config.ai.deployments[base]`. Task: `^ai-config`.
-- **§3.2.1, §6.4** The retrieval provider is hard-coded: overlays are fetched from `https://256t.us/`
-  (`src/apptron-host.js`), and saved-overlay links are built the same way (`src/hashbin-panel.js`).
-  Plan: read the content base from config, which needs a kit-level setting first. Task: `^content-base`.
+None known.
+
+`src/page-policy.js` runs before any config can load, so its hosts line is generated: change
+`fragment-kit.config.json` (`hashbin`, `ai.deployments`, `ai.routes`), then run
+`node scripts/page-policy.mjs` before the offline manifest.
 
 Not yet audited: §5.3, §5.5, §6.2, §6.3, §7.1, §7.2, §10.1, §11. Task: `^audit-rest`.

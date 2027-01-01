@@ -68,10 +68,12 @@ From docs/gallery-plan.md's "Order of work". Each example meets its "Definition 
 One task per declared deviation's plan (AGENTS.md, "Deviations"). When a task is done, remove
 its deviation from AGENTS.md in the same commit.
 
-- [ ] Build the AI frame and connect sources from `config.ai.deployments[base]` ^ai-config
+- [x] Build the AI frame and connect sources from `config.ai.deployments[base]` ^ai-config done:2026-12-31
   §3.2.1. `src/page-policy.js` enables AI in the CSP only for two hard-coded origins.
-- [ ] Read the overlay content base from config instead of `https://256t.us/` ^content-base
+  Done 2026-12-31: scripts/page-policy.mjs writes the config's AI deployments and routes into src/page-policy.js, and npm run check refuses a stale file. Test: a fork turns on AI in the config alone.
+- [x] Read the overlay content base from config instead of `https://256t.us/` ^content-base done:2026-12-31
   §3.2.1, §6.4. Needs the kit's own setting first (Fragment Kit `^service-bases`).
+  Done 2026-12-31: overlays, saved-overlay links and the security policy use config.hashbin.contentBase. The editor passes it to the VM host; the VM frame has none.
 - [ ] Audit §5.3, §5.5, §6.2, §6.3, §7.1, §7.2, §10.1 and §11 ^audit-rest
 
 ## Diagnostics

@@ -14,3 +14,13 @@ test('the editor permits its approved AI destination while the VM retains its is
  for(const url of [config.canonicalOrigin,config.recoveryOrigin]){const isolated=policy(url,'vm');assert.deepEqual(Array.from(isolated['frame-src']),["'none'"]);assert.ok(!isolated['connect-src'].some(value=>/openai|openrouter|anthropic|googleapis|ai\.hashbin/.test(value)));}
  assert.ok(!policy('https://unknown.example/')['connect-src'].includes('https://api.openai.com'));
 });
+test('a fork turns on AI and changes its content host in the config, and the policy follows',async()=>{
+ const {withHosts,policyHosts}=await import('../scripts/page-policy.mjs'),script=readFileSync(new URL('../src/page-policy.js',import.meta.url),'utf8'),settings=JSON.parse(readFileSync(new URL('../fragment-kit.config.json',import.meta.url),'utf8'));
+ assert.equal(withHosts(script,settings),script,'src/page-policy.js is current');
+ const fork={...settings,hashbin:{serviceBase:'https://hash.fork.example/',contentBase:'https://cid.fork.example/'},ai:{...settings.ai,routes:['paste','openai'],deployments:{'https://fork.example/apptron/':{connection:'host',host:'https://ai.fork.example/v1/'},'https://direct.example/':{connection:'direct'}}}};
+ const policy=(href,role='editor')=>{let result;vm.runInNewContext(withHosts(script,fork),{URL,URLSearchParams,location:{href,hash:''},document:{documentElement:{dataset:{apptron:role}},createElement:()=>({dataset:{}}),head:{append:value=>{result=value.content;}}}});return result;};
+ const host=policy('https://fork.example/apptron/');assert.match(host,/frame-src [^;]* https:\/\/ai\.fork\.example(;|$)/);assert.match(host,/connect-src [^;]* https:\/\/cid\.fork\.example https:\/\/hash\.fork\.example /);assert.doesNotMatch(host,/256t\.us|hashbin\.(org|page)|openai/);
+ const direct=policy('https://direct.example/');assert.match(direct,/connect-src [^;]* https:\/\/api\.openai\.com(;|$)/);assert.doesNotMatch(direct,/openrouter|anthropic|googleapis|ai\.fork/);
+ assert.doesNotMatch(policy('https://fork.example/apptron/','vm'),/ai\.fork|openai/);assert.doesNotMatch(policy('https://other.example/'),/ai\.fork|openai/);
+ assert.deepEqual(policyHosts({...settings,ai:undefined}).ai,{});assert.throws(()=>withHosts('x',settings),/no hosts line/);
+});

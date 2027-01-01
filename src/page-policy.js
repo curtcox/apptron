@@ -4,8 +4,10 @@
   const base = new URL('./', location.href);
   const at = path => new URL(path, base).href;
   const vm = document.documentElement.dataset.apptron === 'vm';
-  const aiFrame = !vm && base.href === 'https://apptron.hashbin.page/' ? ' https://ai.hashbin.page' : '';
-  const aiProviders = !vm && base.href === 'https://curtcox.github.io/apptron/' ? ' https://api.openai.com https://openrouter.ai https://api.anthropic.com https://generativelanguage.googleapis.com' : '';
+  // This script runs before the config can load, so scripts/page-policy.mjs writes the config's hosts on the next line.
+  const hosts = {"content":"https://256t.us","service":"https://hashbin.org","ai":{"https://apptron.hashbin.page/":{"frame":"https://ai.hashbin.page"},"https://curtcox.github.io/apptron/":{"connect":"https://api.openai.com https://openrouter.ai https://api.anthropic.com https://generativelanguage.googleapis.com"},"http://127.0.0.1:8000/":{"connect":"https://api.openai.com https://openrouter.ai https://api.anthropic.com https://generativelanguage.googleapis.com"},"http://localhost/":{"connect":"https://api.openai.com https://openrouter.ai https://api.anthropic.com https://generativelanguage.googleapis.com"}}};
+  const ai = (!vm && Object.hasOwn(hosts.ai, base.href) && hosts.ai[base.href]) || {};
+  const aiFrame = ai.frame ? ' ' + ai.frame : '', aiProviders = ai.connect ? ' ' + ai.connect : '';
   const params = new URLSearchParams(location.hash.slice(1));
   const configuredVM = globalThis.APPTRON_DEPLOYMENT?.vmURL;
   const vmFrame = configuredVM ? new URL(configuredVM).href : at('vm.html');
@@ -31,7 +33,7 @@
     `style-src ${cachedResponseSource} ${at('deployment-config.js')} ${at('src/')} ${at('vendor/')} ${at('runtime/')} 'unsafe-inline'`,
     `img-src ${at('')} data: blob:`,
     `font-src ${cachedResponseSource} ${at('vendor/')} data:`,
-    `connect-src ${cachedResponseSource} ${vm ? 'blob: ' + at('runtime/') + ' ' + at('runtime.lock') + ' ' + at('vm-data/') + ' ' + relaySource : at('') + ' https://256t.us https://hashbin.org https://is.gd https://api.allorigins.win https://subetha.us' + aiProviders}`,
+    `connect-src ${cachedResponseSource} ${vm ? 'blob: ' + at('runtime/') + ' ' + at('runtime.lock') + ' ' + at('vm-data/') + ' ' + relaySource : at('') + ` ${hosts.content} ${hosts.service}` + ' https://is.gd https://api.allorigins.win https://subetha.us' + aiProviders}`,
     `frame-src ${vm ? "'none'" : vmFrame + " " + vmCacheSource + aiFrame}`,
     `media-src ${vm ? "'none'" : 'blob:'}`,
     `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`,

@@ -53,7 +53,7 @@ const editor = ace.edit('editor');
 editor.setTheme('ace/theme/tomorrow_night'); editor.session.setMode('ace/mode/txtar');
 editor.setOptions({ fontSize: 13, showPrintMargin: false, useWorker: false, wrap: true, tabSize: 2, scrollPastEnd: .3 });
 editor.renderer.setPadding(17); editor.renderer.setScrollMargin(14, 14);
-const host = new ApptronHost($('terminal'), status);
+const host = new ApptronHost($('terminal'), status, { contentBase: config.hashbin.contentBase });
 let dirty = false, applying = false, revision = 0, savedLink, overlayBlob, overlayURL,qrSave=false;
 let sourceOrigin = provenance();
 const saveDraft = () => drafts.attempt({source:source(),provenance:sourceOrigin});
